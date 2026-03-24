@@ -1,10 +1,13 @@
+import random
+import time
+
 from bs4 import BeautifulSoup
 import requests
 
 
-def get_links_to_seasons():
+def get_links_to_seasons(user_agent_header):
     
-    html_text = requests.get('https://www.footballkitarchive.com/premier-league-kits/').text
+    html_text = requests.get('https://www.footballkitarchive.com/premier-league-kits/', headers=user_agent_header).text
     soup = BeautifulSoup(html_text, 'lxml')
     links_to_seasons = []
 
@@ -27,17 +30,21 @@ def get_links_to_seasons():
     return links_to_seasons
 
 
-def get_links_to_individual_kits(links_to_seasons):
+def get_links_to_individual_kits(links_to_seasons, user_agent_header):
     links_to_individual_kits = []
+    links_to_individual_kits_GK = []
 
     # loop through the seasons
     for link in links_to_seasons:
 
+        print(f"looping through: {link}\n")
+
         full_link = f'https://www.footballkitarchive.com{link}'
-        html_text = requests.get(full_link).text
+        html_text = requests.get(full_link, headers=user_agent_header).text
         soup = BeautifulSoup(html_text, 'lxml')
 
         links_to_kits_this_season = []
+        links_to_kits_this_season_GK = []
 
         containers_of_each_club = soup.find_all('div', class_='kit-container')
 
@@ -49,20 +56,35 @@ def get_links_to_individual_kits(links_to_seasons):
             for kit in kits:
                 try:
                     link_to_kit = kit.a['href']
-                    links_to_kits_this_season.append(link_to_kit)
-                except:
+                    if '-gk-' in link_to_kit:
+                        links_to_kits_this_season_GK.append(link_to_kit)
+                    else:
+                        links_to_kits_this_season.append(link_to_kit)
+
+                except Exception as e:
+                    # print("scraping the ling failed: ", e)
                     continue
 
         links_to_individual_kits.append(links_to_kits_this_season)
+        links_to_individual_kits_GK.append(links_to_kits_this_season_GK)
 
-    return links_to_individual_kits
+        time.sleep(2+random.random())
+
+    return links_to_individual_kits, links_to_individual_kits_GK
 
 
-links_to_seasons = get_links_to_seasons()
+headers = {"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"}
 
-print(links_to_seasons)
+links_to_seasons = get_links_to_seasons(headers)
 
-link_to_2026 = links_to_seasons[0]
-links_to_kits_from_2026 = get_links_to_individual_kits([link_to_2026])
+links_to_kits, links_to_kits_GK = get_links_to_individual_kits(links_to_seasons, headers)
 
-print(links_to_kits_from_2026)
+with open("data\\links_to_kits.txt", "w") as f:
+    print("writing to links_to_kits.txt")
+    for index, season_links in enumerate(links_to_kits):
+        for link in season_links:
+            f.write(link)
+            f.write('\n')
+        print(f"[{index+1} / {len(links_to_kits)}]")
+    
+    print("finished")
