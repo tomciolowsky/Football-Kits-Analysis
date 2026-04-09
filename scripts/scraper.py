@@ -58,7 +58,7 @@ def scrape_kit(user_agent_header, link):
                     continue
 
         
-        kit_ID = f"PL-{team.upper()[:3]}-{season}-{kit_type.upper()[0]}"
+        kit_ID = f"PL-{team.upper().replace(' ', '_')}-{season}-{kit_type.upper().replace(' ', '_')}"
 
         image_container = soup.find('div', class_="top-container-img-container")
         image = image_container.find('img')
